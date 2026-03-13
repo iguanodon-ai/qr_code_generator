@@ -18,7 +18,7 @@ git clone https://github.com/iguanodon-ai/qr_code_generator.git
 cd qr_code_generator
 
 # Install dependencies
-poetry install
+uv sync
 ```
 
 ## Usage
@@ -26,7 +26,7 @@ poetry install
 ### Basic Usage (with defaults)
 
 ```bash
-poetry run python main.py
+uv run qr-create
 ```
 
 This generates a QR code for `https://huggingface.co/datasets/palmaoui/AladdinBench` with `genie.png` as the logo.
@@ -34,13 +34,13 @@ This generates a QR code for `https://huggingface.co/datasets/palmaoui/AladdinBe
 ### Custom URL and Logo
 
 ```bash
-poetry run python main.py --url "https://your-url.com" --image "your-logo.png"
+uv run qr-create --url "https://your-url.com" --image "your-logo.png"
 ```
 
 ### Additional Options
 
 ```bash
-poetry run python main.py \
+uv run qr-create \
   --url "https://example.com" \
   --image "logo.png" \
   --output "custom_qr.png" \
@@ -50,7 +50,7 @@ poetry run python main.py \
 ### Short Flags
 
 ```bash
-poetry run python main.py -u "https://example.com" -i "logo.png" -o "qr.png" -s 2000
+uv run qr-create -u "https://example.com" -i "logo.png" -o "qr.png" -s 2000
 ```
 
 ## Options
