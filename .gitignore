@@ -1,2 +1,4 @@
 .venv/
 .idea
+__pycache__/
+src/qr_create/__pycache__/
