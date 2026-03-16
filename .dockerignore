@@ -1,0 +1,12 @@
+.git
+.idea
+.ruff_cache
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.log
+uploads/*
+!uploads/.gitkeep
+qr_code.png

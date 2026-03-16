@@ -1,0 +1,7 @@
+services:
+  qr-create:
+    build: .
+    container_name: qr-create
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5001:5000"
