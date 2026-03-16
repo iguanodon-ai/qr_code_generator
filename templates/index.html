@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f4efe6;
+            --panel: rgba(255, 250, 243, 0.86);
+            --panel-strong: rgba(255, 248, 239, 0.98);
+            --line: rgba(36, 39, 46, 0.1);
+            --ink: #1d232c;
+            --muted: #5b6774;
+            --accent: #0f766e;
+            --accent-strong: #0a5b55;
+            --accent-soft: rgba(15, 118, 110, 0.12);
+            --highlight: #f97316;
+            --shadow: 0 32px 90px rgba(49, 33, 19, 0.16);
+            --radius-xl: 32px;
+            --radius-lg: 22px;
+            --radius-md: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 32px 20px 48px;
+            font-family: "Space Grotesk", "Avenir Next", "Trebuchet MS", sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at top left, rgba(249, 115, 22, 0.24), transparent 28%),
+                radial-gradient(circle at 85% 15%, rgba(15, 118, 110, 0.18), transparent 22%),
+                linear-gradient(160deg, #fffaf5 0%, var(--bg) 46%, #ece4d7 100%);
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            inset: auto;
+            width: 32vw;
+            height: 32vw;
+            border-radius: 50%;
+            filter: blur(50px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::before {
+            top: -10vw;
+            right: -8vw;
+            background: rgba(15, 118, 110, 0.14);
+        }
+
+        body::after {
+            bottom: -12vw;
+            left: -10vw;
+            background: rgba(249, 115, 22, 0.16);
+        }
+
+        .shell {
+            position: relative;
+            z-index: 1;
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+            gap: 24px;
+            align-items: stretch;
+        }
+
+        .panel {
+            position: relative;
+            overflow: hidden;
+            padding: 28px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-xl);
+            background: var(--panel);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(18px);
+            animation: rise 500ms ease-out both;
+        }
+
+        .panel::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.45), transparent 40%);
+            pointer-events: none;
+        }
+
+        .eyebrow,
+        .chip,
+        .meta,
+        .hint,
+        .status {
+            font-family: "IBM Plex Mono", "SFMono-Regular", monospace;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(15, 118, 110, 0.16);
+            color: var(--accent-strong);
+            font-size: 12px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 18px 0 14px;
+            max-width: 11ch;
+            font-size: clamp(2.7rem, 6vw, 5rem);
+            line-height: 0.95;
+            letter-spacing: -0.05em;
+        }
+
+        .lede {
+            max-width: 56ch;
+            margin: 0 0 24px;
+            color: var(--muted);
+            font-size: 1.05rem;
+            line-height: 1.65;
+        }
+
+        .stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 0 0 28px;
+        }
+
+        .chip {
+            padding: 10px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(36, 39, 46, 0.08);
+            color: var(--ink);
+            font-size: 12px;
+            letter-spacing: 0.02em;
+        }
+
+        .preview-card {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 18px;
+            padding: 20px;
+            border-radius: var(--radius-lg);
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.76), rgba(255, 248, 239, 0.96));
+            border: 1px solid rgba(36, 39, 46, 0.08);
+        }
+
+        .logo-frame {
+            display: grid;
+            place-items: center;
+            width: 120px;
+            aspect-ratio: 1;
+            padding: 16px;
+            border-radius: 28px;
+            background:
+                radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.66)),
+                linear-gradient(160deg, rgba(15, 118, 110, 0.15), rgba(249, 115, 22, 0.18));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+
+        .logo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 22px;
+        }
+
+        .preview-card h2,
+        .form-card h2 {
+            margin: 0 0 10px;
+            font-size: 1.15rem;
+            letter-spacing: -0.03em;
+        }
+
+        .preview-card p,
+        .form-card p,
+        .status {
+            margin: 0;
+            color: var(--muted);
+            line-height: 1.55;
+        }
+
+        .preview-meta {
+            margin-top: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .meta {
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: rgba(15, 118, 110, 0.08);
+            color: var(--accent-strong);
+            font-size: 12px;
+        }
+
+        .form-card {
+            background: var(--panel-strong);
+            animation-delay: 100ms;
+        }
+
+        form {
+            display: grid;
+            gap: 18px;
+        }
+
+        .form-group {
+            display: grid;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        input[type="text"],
+        input[type="file"],
+        input[type="number"] {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid rgba(36, 39, 46, 0.12);
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.9);
+            color: var(--ink);
+            font: inherit;
+            transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+        }
+
+        input[type="file"] {
+            padding: 12px 14px;
+            cursor: pointer;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: rgba(15, 118, 110, 0.5);
+            box-shadow: 0 0 0 5px rgba(15, 118, 110, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .hint {
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 0.01em;
+        }
+
+        .upload-preview {
+            display: none;
+            grid-template-columns: auto 1fr;
+            gap: 12px;
+            align-items: center;
+            padding: 14px;
+            border-radius: var(--radius-md);
+            background: rgba(15, 118, 110, 0.08);
+            border: 1px solid rgba(15, 118, 110, 0.12);
+        }
+
+        .upload-preview.is-visible {
+            display: grid;
+        }
+
+        .upload-preview img {
+            width: 64px;
+            height: 64px;
+            object-fit: contain;
+            border-radius: 14px;
+            background: white;
+            padding: 8px;
+        }
+
+        .upload-preview strong {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .status {
+            padding: 14px 16px;
+            border-radius: var(--radius-md);
+            background: rgba(185, 28, 28, 0.08);
+            border: 1px solid rgba(185, 28, 28, 0.14);
+            color: #991b1b;
+        }
+
+        button {
+            position: relative;
+            overflow: hidden;
+            padding: 16px 20px;
+            border: none;
+            border-radius: 18px;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 700;
+            width: 100%;
+            color: white;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+            box-shadow: 0 18px 30px rgba(15, 118, 110, 0.24);
+            transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+        }
+
+        button::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.24) 50%, transparent 100%);
+            transform: translateX(-120%);
+            transition: transform 320ms ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 34px rgba(15, 118, 110, 0.28);
+            filter: saturate(1.05);
+        }
+
+        button:hover::after {
+            transform: translateX(120%);
+        }
+
+        .footnote {
+            margin-top: 18px;
+            color: var(--muted);
+            font-size: 0.92rem;
+            line-height: 1.6;
+        }
+
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 920px) {
+            .hero {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                max-width: none;
+            }
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding-inline: 14px;
+            }
+
+            .panel {
+                padding: 22px;
+            }
+
+            .preview-card {
+                grid-template-columns: 1fr;
+            }
+
+            .logo-frame {
+                width: 96px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <div class="hero">
+            <section class="panel">
+                <span class="eyebrow">default logo embedded by design</span>
+                <h1>Build a printable QR with a branded center.</h1>
+                <p class="lede">
+                    The web UI now mirrors the CLI defaults: same destination URL baseline, same 4000px render, same built-in logo fallback, same output filename.
+                </p>
+
+                <div class="stats">
+                    <span class="chip">default URL preset</span>
+                    <span class="chip">{{ default_size }}px export</span>
+                    <span class="chip">download: {{ download_name }}</span>
+                </div>
+
+                <div class="preview-card">
+                    <div class="logo-frame">
+                        <img id="hero-logo" src="{{ default_logo_url }}" alt="Default embedded logo preview">
+                    </div>
+                    <div>
+                        <h2>Built-in logo preview</h2>
+                        <p>
+                            If you leave the upload empty, the generator uses <strong>{{ default_logo_name }}</strong>. The preview switches instantly when you choose your own PNG.
+                        </p>
+                        <div class="preview-meta">
+                            <span class="meta">embedded asset: {{ default_logo_name }}</span>
+                            <span class="meta">scannable center overlay</span>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="footnote">
+                    The download starts immediately when generation succeeds. If something is invalid, the page keeps your current values and shows the error inline.
+                </p>
+            </section>
+
+            <section class="panel form-card">
+                <span class="eyebrow">web and cli stay aligned</span>
+                <h2>Generate QR</h2>
+                <p>Keep the built-in logo or swap in a custom PNG for this run only.</p>
+
+                {% if error %}
+                <p class="status">{{ error }}</p>
+                {% endif %}
+
+                <form action="{{ url_for('generate') }}" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label for="url">URL to encode</label>
+                        <input type="text" id="url" name="url" value="{{ url_value|default(default_url) }}" required>
+                        <span class="hint">Matches the CLI default target until you override it.</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="size">Output size in pixels</label>
+                        <input type="number" id="size" name="size" value="{{ size_value|default(default_size) }}" min="1" step="1" required>
+                        <span class="hint">Same renderer and size handling as the CLI.</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="logo">Custom logo PNG</label>
+                        <input type="file" id="logo" name="logo" accept="image/png,image/*">
+                        <span class="hint">Leave this empty to embed the default logo shown on the left.</span>
+                    </div>
+
+                    <div class="upload-preview" id="upload-preview" aria-live="polite">
+                        <img id="upload-preview-image" src="{{ default_logo_url }}" alt="Selected upload preview">
+                        <div>
+                            <strong id="upload-preview-name">Using default logo</strong>
+                            <span class="hint" id="upload-preview-copy">{{ default_logo_name }} will be embedded if you do not upload a replacement.</span>
+                        </div>
+                    </div>
+
+                    <button type="submit">Generate and Download PNG</button>
+                </form>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        const logoInput = document.getElementById("logo");
+        const heroLogo = document.getElementById("hero-logo");
+        const uploadPreview = document.getElementById("upload-preview");
+        const uploadPreviewImage = document.getElementById("upload-preview-image");
+        const uploadPreviewName = document.getElementById("upload-preview-name");
+        const uploadPreviewCopy = document.getElementById("upload-preview-copy");
+        const defaultLogoUrl = "{{ default_logo_url }}";
+        const defaultLogoName = "{{ default_logo_name }}";
+
+        logoInput.addEventListener("change", () => {
+            const [file] = logoInput.files || [];
+
+            if (!file) {
+                heroLogo.src = defaultLogoUrl;
+                uploadPreviewImage.src = defaultLogoUrl;
+                uploadPreviewName.textContent = "Using default logo";
+                uploadPreviewCopy.textContent = `${defaultLogoName} will be embedded if you do not upload a replacement.`;
+                uploadPreview.classList.remove("is-visible");
+                return;
+            }
+
+            const objectUrl = URL.createObjectURL(file);
+            heroLogo.src = objectUrl;
+            uploadPreviewImage.src = objectUrl;
+            uploadPreviewName.textContent = file.name;
+            uploadPreviewCopy.textContent = "This uploaded image will override the built-in logo for the current download.";
+            uploadPreview.classList.add("is-visible");
+        });
+    </script>
+</body>
+</html>

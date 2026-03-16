@@ -11,7 +11,9 @@ dependencies = [
     "qrcode (>=8.2,<9.0)",
     "pillow (>=12.0.0,<13.0.0)",
     "typer (>=0.9.0,<1.0.0)",
-    "typing_extensions"
+    "flask",
+    "typing_extensions",
+    "gunicorn>=25.1.0",
 ]
 
 [project.scripts]
